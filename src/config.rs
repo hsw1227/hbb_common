@@ -69,7 +69,7 @@ lazy_static::lazy_static! {
     pub static ref PROD_RENDEZVOUS_SERVER: RwLock<String> = RwLock::new(
         match option_env!("RENDEZVOUS_SERVER") {
             Some(server) if !server.is_empty() => server,
-            _ => "hsw1227.gicp.net",
+            _ => "hsw1227.gicp.net:9002",
         }
         .to_owned(),
     );
@@ -119,17 +119,33 @@ const CHARS: &[char] = &[
     'm', 'n', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z',
 ];
 
-pub const RENDEZVOUS_SERVERS: &[&str] = &["hsw1227.gicp.net"];
+pub const RENDEZVOUS_SERVERS: &[&str] = &["hsw1227.gicp.net:9002"];
 pub const PUBLIC_RS_PUB_KEY: &str = "OeVuKk5nlHiXp+APNn0Y3pC1Iwpwn44JGqrQCsWqmBw=";
 pub const RS_PUB_KEY: &str = match option_env!("RS_PUB_KEY") {
     Some(key) if !key.is_empty() => key,
     _ => "qwcRNcw0dCgvPwVJR4h8iwLW0VrAwb+D8ffnF8KtHlU=",
 };
 
-pub const RENDEZVOUS_PORT: i32 = 21116;
+// Custom self-hosted server ports (server: hsw1227.gicp.net):
+//   API / console      : 21114 -> 9001
+//   ID / rendezvous    : 21116 -> 9002 (TCP + UDP)
+//   Relay              : 21117 -> unchanged (NOT rendezvous + 1 anymore)
+//   NAT type test      : 21115 -> unchanged
+//   Direct IP access /
+//   WebSocket (id)     : 21118 -> 9004
+//   WebSocket (relay)  : 21119 -> 9007
+// The upstream code derives several of these from the ID port with fixed offsets
+// (+1 relay, -2 API, -1 NAT test, +2 direct access, +2/+3 websocket); those
+// derivations are replaced by the explicit constants below.
+pub const RENDEZVOUS_PORT: i32 = 9002;
 pub const RELAY_PORT: i32 = 21117;
-pub const WS_RENDEZVOUS_PORT: i32 = 21118;
-pub const WS_RELAY_PORT: i32 = 21119;
+pub const API_PORT: i32 = 9001;
+pub const NAT_TEST_PORT: i32 = 21115;
+pub const DIRECT_ACCESS_PORT: i32 = 9004;
+pub const WS_RENDEZVOUS_PORT: i32 = 9004;
+pub const WS_RELAY_PORT: i32 = 9007;
+// Default relay address baked into this client (relay port is independent of the ID port).
+pub const DEFAULT_RELAY_SERVER: &str = "hsw1227.gicp.net:21117";
 
 #[inline]
 pub fn is_service_ipc_postfix(postfix: &str) -> bool {

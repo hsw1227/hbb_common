@@ -1,8 +1,8 @@
 use crate::{
     config::{
         keys::{OPTION_RELAY_SERVER, OPTION_WEBSOCKET_PORT},
-        use_ws, Config, Socks5Server, EXE_RENDEZVOUS_SERVER, PROD_RENDEZVOUS_SERVER, RELAY_PORT,
-        RENDEZVOUS_PORT,
+        use_ws, Config, Socks5Server, EXE_RENDEZVOUS_SERVER, NAT_TEST_PORT,
+        PROD_RENDEZVOUS_SERVER, RELAY_PORT, RENDEZVOUS_PORT, WS_RENDEZVOUS_PORT, WS_RELAY_PORT,
     },
     protobuf::Message,
     socket_client::split_host_port,
@@ -497,19 +497,19 @@ pub fn check_ws(endpoint: &str) -> String {
 
     let (relay, dst_port) = if endpoint_port == rendezvous_port {
         // rendezvous
-        (false, endpoint_port + 2)
-    } else if endpoint_port == rendezvous_port - 1 {
+        (false, WS_RENDEZVOUS_PORT)
+    } else if endpoint_port == rendezvous_port - 1 || endpoint_port == NAT_TEST_PORT {
         // online
-        (false, endpoint_port + 3)
+        (false, WS_RENDEZVOUS_PORT)
     } else if endpoint_port == relay_port || endpoint_port == rendezvous_port + 1 {
         // relay
         // https://github.com/rustdesk/rustdesk/blob/6ffbcd1375771f2482ec4810680623a269be70f1/src/rendezvous_mediator.rs#L615
         // https://github.com/rustdesk/rustdesk-server/blob/235a3c326ceb665e941edb50ab79faa1208f7507/src/relay_server.rs#L83, based on relay port.
-        (true, endpoint_port + 2)
+        (true, WS_RELAY_PORT)
     } else {
         // fallback relay
         // for controlling side, relay server is passed from the controlled side, not related to local config.
-        (true, endpoint_port + 2)
+        (true, WS_RELAY_PORT)
     };
 
     let (address, is_domain) = if crate::is_ip_str(endpoint) {
